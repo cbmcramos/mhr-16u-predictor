@@ -1,13 +1,11 @@
 # MHR 16U Rating & Ranking Predictor
 
-Independent rating-change calculator; not affiliated with MYHockey Rankings.
-
-This initial public deployment uses four fictional demonstration teams. No actual MHR rankings, private OneDrive workbook, sharing link, or credentials are published. Obtain written permission from MYHockey before publishing real rankings: https://myhockeyrankings.com/terms.php (section 6).
+Independent calculator, not affiliated with MYHockey Rankings. Rankings source: user's OneDrive Excel workbook, USA Girls 16U All, latest dated snapshot. The public JSON contains only rank, team, rating, AGD, schedule strength and games played; no workbook URL or credentials. See MYHockey terms and obtain any necessary permission for public redistribution: https://myhockeyrankings.com/terms.php.
 
 ## GitHub Pages
 
-In Settings > Pages, select Deploy from a branch, main, / (root), and Save. The application requests ./rankings.json on startup and every five minutes while open. A local authorized XLSX import is also available. All predictions are estimates.
+Settings > Pages > Deploy from a branch > main > / (root) > Save. The calculator requests ./rankings.json at startup and every five minutes. Manual XLSX import is available. Predictions are estimates.
 
-## Data format
+## Feed
 
-The feed has category (USA Girls 16U All), date (ISO YYYY-MM-DD), and teams (rank, name, rating, agd, sched, games). The current feed sets demo: true. Only replace it with real rankings after authorization; remove the demo flag when publishing an authorized snapshot. Weekly publishing has not been enabled.
+category, date (ISO), teams (rank, name, rating, agd, sched, games). Source snapshot: 2026-12-09, 253 teams. Weekly feed publishing requires a separate authorized process; browser refresh does not retrieve OneDrive directly.
