@@ -1,0 +1,39 @@
+{
+  "category": "USA Girls 16U All",
+  "date": "2000-01-01",
+  "demo": true,
+  "teams": [
+    {
+      "rank": 1,
+      "name": "Demo Team A",
+      "rating": 93,
+      "agd": 2,
+      "sched": 91,
+      "games": 30
+    },
+    {
+      "rank": 2,
+      "name": "Demo Team C",
+      "rating": 92.9,
+      "agd": 1.9,
+      "sched": 91,
+      "games": 30
+    },
+    {
+      "rank": 3,
+      "name": "Demo Team D",
+      "rating": 90.1,
+      "agd": 0.1,
+      "sched": 90,
+      "games": 30
+    },
+    {
+      "rank": 4,
+      "name": "Demo Team B",
+      "rating": 90,
+      "agd": 0,
+      "sched": 90,
+      "games": 30
+    }
+  ]
+}
