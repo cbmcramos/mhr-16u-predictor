@@ -125,7 +125,7 @@ function buildPrintPages(state){
 
 const API_BASE='https://mhr-16u-api.cbmcramos.workers.dev';
 let pendingCalc=0,calcTimer,activeRequest;
-function updateSeasonStats(){for(const k of ['a','b']){const t=val(k+'pick')!==''?data[Number(val(k+'pick'))]:null;$(k+'record').textContent=t?.record||'—';}}
+function updateSeasonStats(){for(const k of ['a','b']){const t=val(k+'pick')!==''?data[Number(val(k+'pick'))]:null;$(k+'record').textContent=t?.record||'—';const option=Array.from($('chartTeam').options).find(o=>o.value===k);if(option)option.textContent=t?.name||'Team '+k.toUpperCase();}}
 function calc(){setPrintState(null);updateSeasonStats();const seq=++pendingCalc;clearTimeout(calcTimer);activeRequest?.abort();report='';$('ratingMathPanel').hidden=true;$('ratingMathRows').replaceChildren();$('notice').textContent='';$('error').textContent='';$('summary').textContent='';$('scenarios').innerHTML='';$('aresult').textContent='';$('bresult').textContent='';if(['a','b'].some(k=>val(k+'pick')===''||!data[Number(val(k+'pick'))]))return;if(!$('form').checkValidity()||ids.some(id=>$(id).type==='number'&&val(id)!==''&&!Number.isFinite(num(id))))return;
 if(!API_BASE){$('error').textContent='Server configuration pending.';return}
 const input=k=>({name:data[Number(val(k+'pick'))]?.name,scope:scope(data[Number(val(k+'pick'))]),scopeDate:data[Number(val(k+'pick'))]?.scopeDate??lastDate,rating:num(k+'rating'),games:num(k+'games'),goals:num(k+'goals'),agd:val(k+'agd')!==''?num(k+'agd'):null,sched:val(k+'sched')!==''?num(k+'sched'):null});
