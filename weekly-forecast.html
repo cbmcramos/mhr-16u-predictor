@@ -118,7 +118,7 @@ function buildPrintPages(state){
   const aStandalone=a.rating+(b.rating+g.gd-a.rating)/(a.games+1);
   const ap={rating:q.estimated,rank:q.rank,delta:q.delta},bp={rating:bRating,rank:Number.isFinite(bRating)?rank(b,bRating,a,aStandalone):null,delta:bDelta};
   const math=[printMathRow(a.name,score.gf,score.ga,g.gd,g.rating+g.adjustment,g.points,aRelative,aRelative/(q.priorGames+q.games.length)),printMathRow(b.name,score.ga,score.gf,-g.gd,a.rating,bPoints,bRelative,bDelta)];
-  return {a,b,ap,bp,gf:score.gf,ga:score.ga,aLabel:a.name+' — Projected Rating (all games)',bLabel:b.name+' — Projected Rating (this game only)',math,scenarios:gameOutcomeScenarios(q,p,source,i),mathNote:a.name+' rating change is this game’s contribution to the overall forecast. '+b.name+' uses published ratings in a standalone one-game estimate; external opponents without game counts have no projection. Opponent adjustment for '+a.name+': '+printSigned(g.adjustment)+'. GD capped at ±7.',chartLabel:a.name+' (all entered games)',chartNote:'Highlighted row is the entered score. Only this game changes; all other entered games and adjustments stay fixed.'};
+  return {a,b,ap,bp,gf:score.gf,ga:score.ga,aLabel:a.name+' — Projected Rating (all games)',bLabel:b.name+' — Projected Rating (this game only)',math,scenarios:gameOutcomeScenarios(q,p,source,i),mathNote:a.name+' rating change is this game’s contribution to the overall forecast. '+b.name+' uses published ratings in a standalone one-game estimate; external opponents without game counts have no projection. Opponent adjustment for '+a.name+': '+printSigned(g.adjustment)+'. GD capped at ±7.',chartLabel:a.name+' vs '+b.name+' — standalone game forecast',chartNote:'Highlighted row is the entered score. Each outcome uses this game only, including its opponent rating adjustment; the combined projection is shown separately above.'};
  });
 }
 
@@ -136,23 +136,29 @@ function put(id,value){$(id).textContent=value}
 function renderMath(q,p){const rows=$('ratingMathRows');rows.replaceChildren();let gfTotal=0,gaTotal=0,gdTotal=0,pointsTotal=0,oppTotal=0,relativeTotal=0,w=0,l=0,t=0;q.games.forEach((g,i)=>{const score=p.games[i],result=score.gf===score.ga?'T':score.gf>score.ga?'W':'L',relative=g.points-q.currentRating,opp=g.rating+g.adjustment,tr=node('tr');gfTotal+=score.gf;gaTotal+=score.ga;gdTotal+=g.gd;oppTotal+=opp;pointsTotal+=g.points;relativeTotal+=relative;if(result==='W')w++;else if(result==='L')l++;else t++;[String(i+1),g.name,result,score.gf+' – '+score.ga,String(g.gd),fmt(opp),fmt(g.points),signed(relative)].forEach((v,j)=>{const td=node('td',v);if(j===2)td.className=result==='W'?'positive':result==='L'?'negative':'';if(j===7)td.className=relative>0?'positive':relative<0?'negative':'';tr.append(td)});rows.append(tr)});if(q.games.length){for(const [label,values] of [['Totals ('+q.games.length+' games)',[w+'–'+l+'–'+t,gfTotal+' – '+gaTotal,String(gdTotal),fmt(oppTotal),fmt(pointsTotal),signed(relativeTotal)]],['Averages',['—','—',fmt(gdTotal/q.games.length),fmt(oppTotal/q.games.length),fmt(pointsTotal/q.games.length),signed(relativeTotal/q.games.length)]]]){const tr=node('tr');tr.className='math-summary';const td=node('td',label);td.colSpan=2;tr.append(td);values.forEach(v=>tr.append(node('td',v)));rows.append(tr)}}}
 
 function gameOutcomeScenarios(q,p,feed,i){
- const g=q.games[i], group=p.teamScope===USA_SCOPE?feed:feed.canada?.find(x=>x.category===p.teamScope);
+ const g=q.games[i],game=p.games[i],group=p.teamScope===USA_SCOPE?feed:feed.canada?.find(x=>x.category===p.teamScope);
  const team=group?.teams?.find(t=>norm(t.name)===norm(p.team));
- const total=(q.priorGames??team?.games)+q.games.length;
- if(!team||!g||!Number.isFinite(total)||total<=0||!Number.isFinite(q.estimated)||!Number.isFinite(g.gd))throw Error('Scenario inputs unavailable.');
- const rank=rating=>1+group.teams.filter(t=>norm(t.name)!==norm(team.name)&&t.rating>rating+1e-9).length;
- if(rank(q.estimated)!==q.rank)throw Error('Rankings no longer match the forecast. Refresh rankings.');
- return Array.from({length:15},(_,j)=>{const gd=j-7,rating=q.estimated+(gd-g.gd)/total;return {gd,rating,rank:rank(rating),delta:rating-q.currentRating,selected:gd===g.gd}});
+ const prior=q.priorGames??team?.games,opponentRating=g?.rating+g?.adjustment;
+ if(!team||!g||!game||!Number.isInteger(prior)||prior<0||!Number.isFinite(q.currentRating)||!Number.isFinite(opponentRating)||!Number.isFinite(g.gd))throw Error('Scenario inputs unavailable.');
+ // This panel is an independent one-game forecast, not the combined weekly forecast.
+ // Use the effective opponent rating from the server's resolved adjustment.
+ const sameGroupOpponent=game.name&&(game.scope??USA_SCOPE)===p.teamScope?group.teams.find(t=>norm(t.name)===norm(game.name)):null;
+ return Array.from({length:15},(_,j)=>{
+  const gd=j-7,delta=(opponentRating+gd-q.currentRating)/(prior+1),rating=q.currentRating+delta;
+  const opponentProjected=sameGroupOpponent&&Number.isInteger(sameGroupOpponent.games)?sameGroupOpponent.rating+(q.currentRating-gd-sameGroupOpponent.rating)/(sameGroupOpponent.games+1):null;
+  const rank=1+group.teams.filter(t=>norm(t.name)!==norm(team.name)&&(sameGroupOpponent&&norm(t.name)===norm(sameGroupOpponent.name)&&Number.isFinite(opponentProjected)?opponentProjected:t.rating)>rating+1e-9).length;
+  return {gd,rating,rank,delta,selected:gd===g.gd};
+ });
 }
 function renderGameScenarios(q,p){
  for(const [i,box] of [...$('games').children].entries()){
   const body=box.querySelector('.game-what-if-body');if(!body)continue;
   try{
    const rows=gameOutcomeScenarios(q,p,feed,i),scale=Math.max(.001,...rows.map(s=>Math.abs(s.delta)));
-   const intro=node('p','Change only this game’s goal differential; all other games and opponent adjustments stay fixed. Values show the overall projected rating and rank for the forecast team.');intro.className='muted';
+   const intro=node('p','Standalone forecast against '+q.games[i].name+' (effective opponent rating '+fmt(q.games[i].rating+q.games[i].adjustment)+'). Each outcome uses only this game and the starting season rating; other entered games are excluded.');intro.className='muted';
    const scroll=node('div');scroll.className='scroll';const table=node('table');table.className='game-scenario-table';const head=node('thead'),header=node('tr');for(const label of ['Result','Rating impact','Change','Rating','Rank']){const th=node('th',label);th.scope='col';header.append(th)}head.append(header);const tbody=node('tbody');
    for(const s of rows){const tr=node('tr');if(s.selected)tr.className='selected';const label=s.gd===0?'Tie':s.gd>0?'Win by '+s.gd+(s.gd===7?'+':''):'Lose by '+(-s.gd)+(s.gd===-7?'+':'');tr.append(node('td',label));const td=node('td'),bar=node('div'),fill=node('span');bar.className='scenario-bar';bar.setAttribute('aria-hidden','true');const width=49*Math.abs(s.delta)/scale;fill.className=s.delta>=0?'pos':'neg';fill.style.left=(s.delta>=0?50:50-width)+'%';fill.style.width=width+'%';bar.append(fill);td.append(bar);tr.append(td);const change=node('td',signed(s.delta));change.className=s.delta>0?'positive':s.delta<0?'negative':'';tr.append(change,node('td',fmt(s.rating)),node('td','#'+s.rank));tbody.append(tr)}
-   table.append(head,tbody);scroll.append(table);const note=node('p','Change is measured against the starting season rating. The highlighted row is the entered game result. Goal differential is capped at ±7.');note.className='muted';body.replaceChildren(intro,scroll,note);
+   table.append(head,tbody);scroll.append(table);const note=node('p','Change is measured against the starting season rating. The highlighted row is the entered game result. Goal differential is capped at ±7. The combined prediction above/below is calculated separately.');note.className='muted';body.replaceChildren(intro,scroll,note);
   }catch(e){const error=node('p',e.message);error.className='muted';body.replaceChildren(error)}
  }
 }
